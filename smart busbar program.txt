@@ -1,0 +1,118 @@
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <DHT.h>
+
+#define DHTPIN 18
+#define DHTTYPE DHT11
+
+#define GREEN_LED 25
+#define RED_LED   26
+#define BUZZER    27
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET -1
+
+// Example warning threshold
+#define TEMP_LIMIT 30.0
+
+Adafruit_SSD1306 display(
+  SCREEN_WIDTH, SCREEN_HEIGHT,
+  &Wire, OLED_RESET
+);
+
+DHT dht(DHTPIN, DHTTYPE);
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(GREEN_LED, OUTPUT);
+  pinMode(RED_LED, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+
+  digitalWrite(GREEN_LED, LOW);
+  digitalWrite(RED_LED, LOW);
+  digitalWrite(BUZZER, LOW);
+
+  Wire.begin(21, 22);
+  dht.begin();
+
+  if (!display.begin(
+        SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println("OLED not detected!");
+    while (true) {
+      delay(100);
+    }
+  }
+
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(1);
+  display.setCursor(0, 0);
+  display.println("SMART BUSBAR");
+  display.println("MONITORING SYSTEM");
+  display.println("Initializing...");
+  display.display();
+
+  delay(2000);
+}
+
+void loop() {
+  float temperature = dht.readTemperature();
+  float humidity = dht.readHumidity();
+
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(1);
+  display.setCursor(0, 0);
+  display.println("SMART BUSBAR");
+  display.println("----------------");
+
+  if (isnan(temperature) || isnan(humidity)) {
+    digitalWrite(GREEN_LED, LOW);
+    digitalWrite(RED_LED, HIGH);
+    digitalWrite(BUZZER, LOW);
+
+    display.println("DHT11 SENSOR ERROR");
+    Serial.println("Failed to read DHT11");
+  }
+  else {
+    Serial.print("Temperature: ");
+    Serial.print(temperature);
+    Serial.println(" C");
+
+    Serial.print("Humidity: ");
+    Serial.print(humidity);
+    Serial.println("%");
+
+    display.setTextSize(2);
+    display.setCursor(0, 28);
+    display.print(temperature, 1);
+    display.println(" C");
+
+    display.setTextSize(1);
+    display.setCursor(0, 52);
+    display.print("Humidity: ");
+    display.print(humidity, 0);
+    display.println("%");
+
+    if (temperature >= TEMP_LIMIT) {
+      digitalWrite(GREEN_LED, LOW);
+      digitalWrite(RED_LED, HIGH);
+      digitalWrite(BUZZER, HIGH);
+
+      Serial.println("WARNING: HIGH TEMPERATURE");
+    }
+    else {
+      digitalWrite(GREEN_LED, HIGH);
+      digitalWrite(RED_LED, LOW);
+      digitalWrite(BUZZER, LOW);
+
+      Serial.println("Temperature Normal");
+    }
+  }
+
+  display.display();
+  delay(2000);
+}
