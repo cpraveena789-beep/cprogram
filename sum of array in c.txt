@@ -1,0 +1,23 @@
+#include <stdio.h>
+
+int sum(int a[], int size)
+{
+    int t = 0;
+    for(int i = 0; i < size; i++)
+    {
+        t = t + a[i];
+    }
+    return t;
+}
+int main()
+{
+    int a[5], r;
+    printf("Enter 5 array elements:\n");
+    for(int i = 0; i < 5; i++)
+    {
+        scanf("%d", &a[i]);
+    }
+    r = sum(a, 5);
+    printf("Sum of array elements = %d", r);
+    return 0;
+}
